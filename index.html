@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《操練》 — 呼求、禱告、讀經與生命長大文字 RPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-subtle': 'bounceSubtle 1.5s ease-in-out infinite',
+                        'shake': 'shake 0.5s ease-in-out',
+                    },
+                    keyframes: {
+                        bounceSubtle: {
+                            '0%, 100%': { transform: 'translateY(-2px)' },
+                            '50%': { transform: 'translateY(2px)' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-5px)' },
+                            '75%': { transform: 'translateX(5px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-input {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+            transition: all 0.3s;
+        }
+        .glass-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+            outline: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.6);
+        }
+    </style>
+</head>
+<body class="text-slate-200 h-full flex flex-col antialiased">
+
+    <!-- 通知訊息容器 -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. 登入/註冊畫面 -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
+        <div class="absolute w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -top-20 -left-20 animate-pulse-slow"></div>
+        <div class="absolute w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -bottom-20 -right-20 animate-pulse-slow"></div>
+
+        <div class="w-full max-w-md glass-panel rounded-2xl p-8 relative z-10">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 mb-3 animate-bounce-subtle">
+                    <i class="fa-solid fa-book-bible text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-black tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-teal-200">《操練》</h1>
+                <p class="text-xs text-slate-400 tracking-widest uppercase mt-1">Exercise: Constitutions Battle</p>
+                <div class="h-0.5 w-16 bg-gradient-to-r from-emerald-500 to-teal-400 mx-auto mt-4 rounded-full"></div>
+            </div>
+
+            <!-- data.txt 讀取狀態看板 -->
+            <div id="sync-status-badge" class="mb-6 p-2.5 rounded-lg text-xs flex items-center justify-between bg-slate-900/60 border border-slate-800">
+                <span class="text-slate-400 font-medium">數據文件狀態：</span>
+                <span id="sync-status-text" class="text-amber-400 font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-spinner animate-spin"></i> 正在連線讀取 data.txt...
+                </span>
+            </div>
+
+            <!-- 頁籤切換 -->
+            <div class="flex border-b border-slate-700/50 mb-6">
+                <button onclick="switchAuthTab('login')" id="tab-login-btn" class="flex-1 py-3 text-center border-b-2 border-emerald-500 text-emerald-400 font-semibold transition-all duration-300">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i>登入
+                </button>
+                <button onclick="switchAuthTab('register')" id="tab-register-btn" class="flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-semibold transition-all duration-300">
+                    <i class="fa-solid fa-user-plus mr-2"></i>註冊帳號
+                </button>
+            </div>
+
+            <!-- 登入表單 -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">玩家代號 (8位數字)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500">
+                            <i class="fa-solid fa-id-badge"></i>
+                        </span>
+                        <input type="text" id="login-code" required class="w-full pl-10 pr-4 py-3 rounded-lg glass-input text-sm" placeholder="請輸入 2 開頭的 8 位數代號">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">登入密碼</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="login-password" required class="w-full pl-10 pr-4 py-3 rounded-lg glass-input text-sm" placeholder="請輸入您的密碼">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold rounded-lg transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-emerald-900/40">
+                    進入召會
+                </button>
+                
+                <div class="pt-4 border-t border-slate-800/80 text-center">
+                    <button type="button" onclick="quickFillAdmin()" class="inline-flex items-center text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+                        <i class="fa-solid fa-user-shield mr-2"></i>一鍵填入管理員「Conan弟兄」帳號
+                    </button>
+                </div>
+            </form>
+
+            <!-- 註冊表單 -->
+            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">聖徒名稱 (可隨時修改)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="reg-name" required class="w-full pl-10 pr-4 py-3 rounded-lg glass-input text-sm" placeholder="例如：Conan弟兄">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">設定密碼</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="reg-password" required class="w-full pl-10 pr-4 py-3 rounded-lg glass-input text-sm" placeholder="設定密碼">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">確認密碼</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </span>
+                        <input type="password" id="reg-password-confirm" required class="w-full pl-10 pr-4 py-3 rounded-lg glass-input text-sm" placeholder="請再次輸入密碼">
+                    </div>
+                </div>
+                <div class="text-xs text-slate-400 flex items-start gap-2 bg-slate-800/40 p-3 rounded-lg border border-slate-700/30">
+                    <i class="fa-solid fa-circle-info text-emerald-400 mt-0.5"></i>
+                    <span>註冊成功後，系統會分配 <strong>「2」開頭的 8 位數代號</strong>，並自動透過伺服器同步寫入 <strong>data.txt</strong>。</span>
+                </div>
+                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-lg">
+                    註冊並取得代號
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. 初始構成選擇畫面 -->
+    <div id="choice-screen" class="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden hidden">
+        <div class="w-full max-w-5xl glass-panel rounded-2xl p-8 relative z-10">
+            <div class="text-center mb-10">
+                <span class="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-xs font-bold text-emerald-400 uppercase tracking-widest">開局覺醒</span>
+                <h2 class="text-3xl font-black text-slate-100 mt-2">請選擇您要喚醒的初始「生命構成」</h2>
+                <p class="text-slate-400 mt-2 text-sm max-w-lg mx-auto">不同的構成賦予您截然不同的心思與戰鬥定位，它們皆為 LV 1，並能經由生命的長大與三段成形轉職變強。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10" id="base-choices-container">
+                <!-- 由 JavaScript 動態填入基礎四大構成卡牌 -->
+            </div>
+
+            <div class="text-center">
+                <button id="confirm-choice-btn" disabled onclick="confirmBaseChoice()" class="px-10 py-4 bg-gradient-to-r from-emerald-600 to-teal-500 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-extrabold text-lg rounded-xl transition-all duration-300 shadow-xl disabled:cursor-not-allowed">
+                    確認喚醒，踏上天路
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 遊戲主畫面 -->
+    <div id="game-screen" class="flex-1 flex flex-col h-full hidden">
+        <!-- 頂部導覽列 -->
+        <header class="glass-panel border-b border-slate-800/60 sticky top-0 z-40 px-4 py-3">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-400">
+                        <i class="fa-solid fa-dove"></i>
+                    </span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="player-display-name" class="font-bold text-slate-100 text-base">載入中...</span>
+                            <button onclick="openNameEditModal()" class="text-slate-400 hover:text-emerald-400 text-xs transition-colors">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-slate-400">代號: <span id="player-display-code" class="text-slate-300 font-mono">20000000</span></p>
+                    </div>
+                </div>
+
+                <!-- 資源、主機同步狀態與金幣 -->
+                <div class="flex items-center gap-4 flex-wrap justify-center">
+                    <!-- 主機同步指示燈 -->
+                    <div id="server-sync-indicator" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/60 border border-slate-700/50 rounded-lg text-xs text-slate-400">
+                        <i class="fa-solid fa-cloud text-slate-500 animate-pulse"></i>
+                        <span>尚未同步</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                        <i class="fa-solid fa-coins text-amber-500"></i>
+                        <span id="player-gold" class="text-sm font-bold font-mono text-amber-400">0</span>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                        <i class="fa-solid fa-gem text-cyan-400"></i>
+                        <span id="player-diamonds" class="text-sm font-bold font-mono text-cyan-400">0</span>
+                        <button onclick="openRechargeModal()" class="text-[10px] bg-gradient-to-r from-cyan-600 to-blue-500 hover:from-cyan-500 hover:to-blue-400 px-2 py-1 rounded text-white font-extrabold uppercase tracking-wide">儲值</button>
+                    </div>
+                    <button onclick="handleLogout()" class="px-3 py-1.5 bg-red-950/40 hover:bg-red-900/60 border border-red-800/30 text-red-400 text-xs font-semibold rounded-lg transition-all duration-300">
+                        <i class="fa-solid fa-door-open mr-1"></i>登出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主體內容分頁切換 -->
+        <div class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 flex flex-col md:flex-row gap-6 overflow-hidden">
+            <!-- 左側側邊欄：當前構成快速狀態卡 -->
+            <aside class="w-full md:w-80 flex flex-col gap-4 shrink-0">
+                <div class="glass-panel rounded-xl p-5 border border-emerald-500/20 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none"></div>
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <span id="aside-const-job" class="px-2 py-0.5 bg-emerald-950/60 border border-emerald-800/50 rounded text-[10px] text-emerald-300 font-semibold tracking-wider">基礎構成</span>
+                            <h3 id="aside-const-name" class="text-xl font-bold text-white mt-1">晨興構成</h3>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-400 text-[10px] uppercase block tracking-widest">等級</span>
+                            <span id="aside-const-level" class="text-2xl font-black text-emerald-400 font-mono">LV.1</span>
+                        </div>
+                    </div>
+                    <!-- 經驗值 -->
+                    <div class="space-y-1 mb-4">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                            <span>EXP 進度</span>
+                            <span id="aside-const-exp-text">0 / 100</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800/50">
+                            <div id="aside-const-exp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <!-- 屬性 -->
+                    <div class="grid grid-cols-3 gap-2 text-center bg-slate-900/40 p-3 rounded-lg border border-slate-800/30">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block mb-0.5">生命 HP</span>
+                            <span id="aside-const-hp" class="text-xs font-black text-rose-400 font-mono">-- / --</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block mb-0.5">攻擊 ATK</span>
+                            <span id="aside-const-atk" class="text-xs font-black text-amber-400 font-mono">--</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block mb-0.5">防禦 DEF</span>
+                            <span id="aside-const-def" class="text-xs font-black text-blue-400 font-mono">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 導覽選單 -->
+                <nav class="glass-panel rounded-xl p-3 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-visible">
+                    <button onclick="switchTab('battle')" id="menu-battle" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <i class="fa-solid fa-swords text-base"></i>
+                        <span class="hidden md:inline">對戰大廳</span>
+                    </button>
+                    <button onclick="switchTab('missions')" id="menu-missions" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                        <i class="fa-solid fa-list-check text-base"></i>
+                        <span class="hidden md:inline">操練任務</span>
+                    </button>
+                    <button onclick="switchTab('shop')" id="menu-shop" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                        <i class="fa-solid fa-shop text-base"></i>
+                        <span class="hidden md:inline">聖物商城</span>
+                    </button>
+                    <button onclick="switchTab('evolution')" id="menu-evolution" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                        <i class="fa-solid fa-crown text-base"></i>
+                        <span class="hidden md:inline">生命成形轉職</span>
+                    </button>
+                    <button onclick="switchTab('rules')" id="menu-rules" class="flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left text-slate-400 hover:bg-slate-800/50 hover:text-slate-200">
+                        <i class="fa-solid fa-book text-base"></i>
+                        <span class="hidden md:inline">新手天路規則</span>
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- 右側內容區 -->
+            <main class="flex-1 glass-panel rounded-2xl p-6 min-h-[450px] flex flex-col overflow-y-auto">
+                
+                <!-- 對戰大廳分頁 -->
+                <div id="tab-battle" class="tab-content flex-1 flex flex-col gap-6">
+                    <!-- 戰鬥選擇區 (非戰鬥狀態) -->
+                    <div id="battle-prep-panel" class="space-y-6">
+                        <div class="border-b border-slate-800/80 pb-4">
+                            <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-fire text-rose-500 animate-pulse-slow"></i> 對抗心思陰霾
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-1">派出您的生命構成，擊潰心思與魂中的陰霾狀態以獲得經驗值、魂金！敵人強度會隨您的等級按比例自動提升。</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- 敵人選項 1 -->
+                            <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-xl hover:border-rose-500/30 transition-all duration-300 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-rose-950/40 border border-rose-800/30 rounded-lg text-rose-400"><i class="fa-solid fa-droplet-slash text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200 text-base">枯乾</h4>
+                                        <p class="text-xs text-slate-400">「失去力量、心思乾涸」</p>
+                                    </div>
+                                </div>
+                                <button onclick="startBattle('枯乾')" class="px-4 py-2 bg-rose-950/60 hover:bg-rose-900 border border-rose-800/40 hover:border-rose-700 text-rose-300 font-extrabold text-xs rounded-lg transition-all duration-300">
+                                    進入對戰
+                                </button>
+                            </div>
+                            <!-- 敵人選項 2 -->
+                            <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-xl hover:border-amber-500/30 transition-all duration-300 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-amber-950/40 border border-amber-800/30 rounded-lg text-amber-400"><i class="fa-solid fa-shuffle text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200 text-base">分心</h4>
+                                        <p class="text-xs text-slate-400">「注意力分散、眼界模糊」</p>
+                                    </div>
+                                </div>
+                                <button onclick="startBattle('分心')" class="px-4 py-2 bg-amber-950/60 hover:bg-amber-900 border border-amber-800/40 hover:border-amber-700 text-amber-300 font-extrabold text-xs rounded-lg transition-all duration-300">
+                                    進入對戰
+                                </button>
+                            </div>
+                            <!-- 敵人選項 3 -->
+                            <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-xl hover:border-purple-500/30 transition-all duration-300 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-purple-950/40 border border-purple-800/30 rounded-lg text-purple-400"><i class="fa-solid fa-compress text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200 text-base">壓力</h4>
+                                        <p class="text-xs text-slate-400">「內在壓迫、窒息魂體」</p>
+                                    </div>
+                                </div>
+                                <button onclick="startBattle('壓力')" class="px-4 py-2 bg-purple-950/60 hover:bg-purple-900 border border-purple-800/40 hover:border-purple-700 text-purple-300 font-extrabold text-xs rounded-lg transition-all duration-300">
+                                    進入對戰
+                                </button>
+                            </div>
+                            <!-- 敵人選項 4 -->
+                            <div class="p-4 bg-slate-900/50 border border-slate-800 rounded-xl hover:border-indigo-500/30 transition-all duration-300 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-indigo-950/40 border border-indigo-800/30 rounded-lg text-indigo-400"><i class="fa-solid fa-battery-empty text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200 text-base">疲憊</h4>
+                                        <p class="text-xs text-slate-400">「消耗狀態、無以為繼」</p>
+                                    </div>
+                                </div>
+                                <button onclick="startBattle('疲憊')" class="px-4 py-2 bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-800/40 hover:border-indigo-700 text-indigo-300 font-extrabold text-xs rounded-lg transition-all duration-300">
+                                    進入對戰
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 難度倍率調整 -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-4 rounded-xl">
+                            <label class="block text-xs font-bold text-slate-400 mb-2">強度選擇 (難度越高，經驗與金幣加成越多)</label>
+                            <div class="grid grid-cols-4 gap-2" id="difficulty-btns">
+                                <button onclick="setDifficulty('easy')" id="diff-easy" class="py-2 rounded-lg text-xs font-bold border border-slate-700 text-slate-400 hover:text-white transition-all">普通 (100% 收益)</button>
+                                <button onclick="setDifficulty('medium')" id="diff-medium" class="py-2 rounded-lg text-xs font-bold border-2 border-emerald-500/50 text-emerald-400 transition-all">精英 (150% 收益)</button>
+                                <button onclick="setDifficulty('hard')" id="diff-hard" class="py-2 rounded-lg text-xs font-bold border border-slate-700 text-slate-400 hover:text-white transition-all">夢魘 (220% 收益)</button>
+                                <button onclick="setDifficulty('boss')" id="diff-boss" class="py-2 rounded-lg text-xs font-bold border border-slate-700 text-slate-400 hover:text-white transition-all">首領 (350% 收益)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 戰鬥進行中畫面 -->
+                    <div id="battle-active-panel" class="hidden flex-1 flex flex-col gap-6">
+                        <!-- 雙方生命看板 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+                            <!-- VS 標誌 -->
+                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none hidden md:flex">
+                                <span class="w-10 h-10 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-rose-500 font-black italic text-sm tracking-widest shadow-lg">VS</span>
+                            </div>
+
+                            <!-- 我方構成 -->
+                            <div class="p-4 bg-emerald-950/20 border border-emerald-500/30 rounded-xl flex flex-col justify-between">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span id="bt-player-job" class="text-[10px] px-1.5 py-0.5 bg-emerald-900/50 border border-emerald-800 text-emerald-300 rounded font-semibold">黎明得勝者</span>
+                                        <h4 id="bt-player-name" class="font-black text-slate-100 text-lg mt-1">晨興構成</h4>
+                                    </div>
+                                    <span id="bt-player-lvl" class="text-xl font-bold font-mono text-emerald-400">LV.32</span>
+                                </div>
+                                <div class="space-y-1 mt-4">
+                                    <div class="flex justify-between text-xs font-semibold font-mono">
+                                        <span class="text-slate-400">生命能量</span>
+                                        <span id="bt-player-hp-text">200 / 200</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                        <div id="bt-player-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 敵方心思陰霾 -->
+                            <div class="p-4 bg-rose-950/20 border border-rose-500/30 rounded-xl flex flex-col justify-between">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span class="text-[10px] px-1.5 py-0.5 bg-rose-900/50 border border-rose-800 text-rose-300 rounded font-semibold">魂中阻礙</span>
+                                        <h4 id="bt-enemy-name" class="font-black text-slate-100 text-lg mt-1">枯乾</h4>
+                                    </div>
+                                    <span id="bt-enemy-lvl" class="text-xl font-bold font-mono text-rose-400">LV.32</span>
+                                </div>
+                                <div class="space-y-1 mt-4">
+                                    <div class="flex justify-between text-xs font-semibold font-mono">
+                                        <span class="text-slate-400">陰霾厚度</span>
+                                        <span id="bt-enemy-hp-text">250 / 250</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                        <div id="bt-enemy-hp-bar" class="h-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-300" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 戰鬥日誌 (已修復：高度完美固定，不會無限拉長，右側有精緻滾動條) -->
+                        <div class="h-64 md:h-80 bg-slate-950 border border-slate-800/80 rounded-xl p-4 font-mono text-sm overflow-y-auto flex flex-col gap-1 shadow-inner shrink-0" id="battle-log"></div>
+
+                        <!-- 戰鬥操作面板 -->
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center px-1">
+                                <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    當前局面：<strong class="text-emerald-400" id="battle-turn-indicator">我方回合</strong>
+                                </p>
+                                <p class="text-[11px] text-slate-400">每回合僅限使用一次顧惜道具</p>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <button onclick="useSkill(0)" id="skill-btn-0" class="group p-3 bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-lg text-left transition-all relative">
+                                    <div class="font-bold text-slate-100 text-sm group-hover:text-emerald-400" id="skill-name-0">招式一</div>
+                                    <div class="text-[10px] text-slate-400 mt-1" id="skill-desc-0">威力效果描述</div>
+                                </button>
+                                <button onclick="useSkill(1)" id="skill-btn-1" class="group p-3 bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-lg text-left transition-all relative">
+                                    <div class="font-bold text-slate-100 text-sm group-hover:text-emerald-400" id="skill-name-1">招式二</div>
+                                    <div class="text-[10px] text-slate-400 mt-1" id="skill-desc-1">威力效果描述</div>
+                                </button>
+                                <button onclick="useSkill(2)" id="skill-btn-2" class="group p-3 bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-lg text-left transition-all relative">
+                                    <div class="font-bold text-slate-100 text-sm group-hover:text-emerald-400" id="skill-name-2">招式三</div>
+                                    <div class="text-[10px] text-slate-400 mt-1" id="skill-desc-2">威力效果描述</div>
+                                </button>
+                                <button onclick="useSkill(3)" id="skill-btn-3" class="group p-3 bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 rounded-lg text-left transition-all relative">
+                                    <div class="font-bold text-slate-100 text-sm group-hover:text-emerald-400" id="skill-name-3">招式四</div>
+                                    <div class="text-[10px] text-slate-400 mt-1" id="skill-desc-3">威力效果描述</div>
+                                </button>
+                                
+                                <!-- 道具補給 -->
+                                <button onclick="openBattleItemMenu()" class="p-3 bg-indigo-950/60 border border-indigo-800/40 hover:border-indigo-600 rounded-lg text-left transition-all flex justify-between items-center group">
+                                    <div>
+                                        <div class="font-bold text-indigo-200 text-sm group-hover:text-indigo-100">生命顧惜水</div>
+                                        <div class="text-[10px] text-indigo-300 mt-1">背包剩餘: <span id="bt-item-count" class="font-bold font-mono">0</span> 瓶</div>
+                                    </div>
+                                    <i class="fa-solid fa-flask text-indigo-400 text-xl group-hover:scale-110 transition-transform"></i>
+                                </button>
+
+                                <!-- 逃跑 -->
+                                <button onclick="fleeBattle()" class="p-3 bg-red-950/40 border border-red-900/40 hover:border-red-700 rounded-lg text-left transition-all flex justify-between items-center group">
+                                    <div>
+                                        <div class="font-bold text-red-300 text-sm">撤退退回</div>
+                                        <div class="text-[10px] text-red-400 mt-1">避開此時對決</div>
+                                    </div>
+                                    <i class="fa-solid fa-person-running text-red-400 text-xl group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操練任務分頁 -->
+                <div id="tab-missions" class="tab-content flex-1 hidden space-y-6">
+                    <div class="border-b border-slate-800/80 pb-4">
+                        <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-check text-emerald-400"></i> 每日生命操練
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">藉由神聖生命的長進，實行呼求主名、禱告與讀經。每項操練<b>每日限完成一次</b>，完成可獲得金幣！</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- 任務 1 -->
+                        <div class="p-5 bg-slate-900/50 border border-slate-800 rounded-xl space-y-3 relative overflow-hidden">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-emerald-950/40 border border-emerald-800/30 rounded-lg text-emerald-400"><i class="fa-solid fa-volume-high text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200">呼求主名 (每日限一次)</h4>
+                                        <p class="text-xs text-slate-400">「哦，主耶穌！將心思轉回靈裡，得著顧惜。」</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-coins mr-1"></i>+100 金幣</span>
+                                    <button onclick="performMission('call')" id="btn-mission-call" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition-all duration-300">
+                                        呼求 (3秒)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden hidden" id="progress-call-container">
+                                <div id="progress-call-bar" class="h-full bg-emerald-500 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 任務 2 -->
+                        <div class="p-5 bg-slate-900/50 border border-slate-800 rounded-xl space-y-3 relative overflow-hidden">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-blue-950/40 border border-blue-800/30 rounded-lg text-blue-400"><i class="fa-solid fa-hands-praying text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200">禱告操練 (每日限一次)</h4>
+                                        <p class="text-xs text-slate-400">「將憂慮卸給神，與主進行甜美、深入的交通。」</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-coins mr-1"></i>+300 金幣</span>
+                                    <button onclick="performMission('pray')" id="btn-mission-pray" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-all duration-300">
+                                        禱告 (8秒)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden hidden" id="progress-pray-container">
+                                <div id="progress-pray-bar" class="h-full bg-blue-500 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 任務 3 -->
+                        <div class="p-5 bg-slate-900/50 border border-slate-800 rounded-xl space-y-3 relative overflow-hidden">
+                            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                                <div class="flex items-center gap-3">
+                                    <span class="p-3 bg-purple-950/40 border border-purple-800/30 rounded-lg text-purple-400"><i class="fa-solid fa-book-bible text-xl"></i></span>
+                                    <div>
+                                        <h4 class="font-bold text-slate-200">讀經讀話 (每日限一次)</h4>
+                                        <p class="text-xs text-slate-400">「主的話就是靈，就是生命。在聖言中得著真理亮光。」</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-coins mr-1"></i>+600 金幣</span>
+                                    <button onclick="performMission('read')" id="btn-mission-read" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-lg transition-all duration-300">
+                                        讀經 (15秒)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="relative w-full h-1.5 bg-slate-950 rounded-full overflow-hidden hidden" id="progress-read-container">
+                                <div id="progress-read-bar" class="h-full bg-purple-500 transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 聖言商城分頁 -->
+                <div id="tab-shop" class="tab-content flex-1 hidden space-y-6">
+                    <div class="border-b border-slate-800/80 pb-4">
+                        <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-shop text-amber-400"></i> 聖物補給商城
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">在此處購買對戰中所需的生命顧惜水、生命長大原液，或重新洗點重置的「構成修改卡」。</p>
+                    </div>
+
+                    <!-- 背包物品現有數量 -->
+                    <div class="bg-slate-900/40 border border-slate-800 p-4 rounded-xl flex flex-wrap gap-4 items-center justify-between">
+                        <span class="text-xs text-slate-400 font-bold">當前聖物背包庫存：</span>
+                        <div class="flex gap-4">
+                            <span class="text-xs"><i class="fa-solid fa-flask text-indigo-400 mr-1.5"></i>生命顧惜水: <strong id="inv-count-pot" class="font-mono text-indigo-300">0</strong></span>
+                            <span class="text-xs"><i class="fa-solid fa-flask-vial text-teal-400 mr-1.5"></i>生命長大原液: <strong id="inv-count-exp" class="font-mono text-teal-300">0</strong></span>
+                            <span class="text-xs"><i class="fa-solid fa-ticket text-rose-400 mr-1.5"></i>構成修改卡: <strong id="inv-count-card" class="font-mono text-rose-300">0</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- 商品 1 -->
+                        <div class="glass-panel rounded-xl p-5 border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="p-2.5 bg-indigo-950/60 border border-indigo-800/50 text-indigo-400 rounded-lg"><i class="fa-solid fa-flask text-lg"></i></span>
+                                    <span class="text-xs font-bold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-coins"></i> 200 金幣</span>
+                                </div>
+                                <h4 class="font-bold text-slate-100 text-base">生命顧惜水</h4>
+                                <p class="text-xs text-slate-400 mt-1">能在對戰進行中、或平時瞬間回復生命構成 <strong>50% 的生命力</strong>。</p>
+                            </div>
+                            <button onclick="buyItem('potion')" class="mt-4 w-full py-2 bg-slate-800 hover:bg-emerald-600 hover:text-white border border-slate-700/80 hover:border-emerald-500 font-bold text-xs rounded-lg transition-all duration-300">
+                                購買商品
+                            </button>
+                        </div>
+
+                        <!-- 商品 2 -->
+                        <div class="glass-panel rounded-xl p-5 border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="p-2.5 bg-teal-950/60 border border-teal-800/50 text-teal-400 rounded-lg"><i class="fa-solid fa-flask-vial text-lg"></i></span>
+                                    <span class="text-xs font-bold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-coins"></i> 300 金幣</span>
+                                </div>
+                                <h4 class="font-bold text-slate-100 text-base">生命長大原液</h4>
+                                <p class="text-xs text-slate-400 mt-1">注入神聖生命滋養，立即為生命構成 <strong>灌注 500 點長大經驗 (EXP)</strong>。</p>
+                            </div>
+                            <div class="mt-4 grid grid-cols-2 gap-2">
+                                <button onclick="buyItem('expDrink')" class="py-2 bg-slate-800 hover:bg-teal-600 hover:text-white border border-slate-700 font-bold text-[11px] rounded-lg transition-all">
+                                    購買商品
+                                </button>
+                                <button onclick="useExpDrinkDirectly()" class="py-2 bg-teal-950/50 hover:bg-teal-900 text-teal-300 border border-teal-800 font-bold text-[11px] rounded-lg transition-all">
+                                    直接使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 商品 3 -->
+                        <div class="glass-panel rounded-xl p-5 border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="p-2.5 bg-rose-950/60 border border-rose-800/50 text-rose-400 rounded-lg"><i class="fa-solid fa-ticket text-lg"></i></span>
+                                    <span class="text-xs font-bold text-amber-400 flex items-center gap-1"><i class="fa-solid fa-coins"></i> 1000 金幣</span>
+                                </div>
+                                <h4 class="font-bold text-slate-100 text-base">構成修改卡</h4>
+                                <p class="text-xs text-slate-400 mt-1">重塑心智，將現有的構成 <strong>重置回 LV 1 的基礎四大生命構成四選一</strong> 狀態。</p>
+                            </div>
+                            <button onclick="useResetCard()" class="mt-4 w-full py-2 bg-rose-950/50 hover:bg-rose-900 border border-rose-800/40 text-rose-300 font-bold text-xs rounded-lg transition-all duration-300">
+                                購買並立刻重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 轉職神殿分頁 -->
+                <div id="tab-evolution" class="tab-content flex-1 hidden space-y-6">
+                    <div class="border-b border-slate-800/80 pb-4">
+                        <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-crown text-emerald-400 animate-pulse-slow"></i> 生命成形：成熟神殿
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">當您的生命構成達到特定等級時，可在此生命成熟階段完成成形轉職，大幅提升各項屬性，並將四大招式重塑為進階奧義！</p>
+                    </div>
+
+                    <!-- 轉職狀態 -->
+                    <div class="p-5 bg-emerald-950/15 border border-emerald-500/20 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <span class="text-xs text-slate-400">當前構成 / 階級：</span>
+                            <div class="flex items-center gap-2 mt-1">
+                                <h3 id="evo-status-name" class="text-xl font-bold text-slate-100">晨興構成</h3>
+                                <span id="evo-status-tier" class="px-2 py-0.5 bg-emerald-950 border border-emerald-800 text-emerald-300 text-xs rounded font-bold">初始階段 (LV.1+)</span>
+                            </div>
+                        </div>
+                        <div id="evo-action-container"></div>
+                    </div>
+
+                    <!-- 職業樹 -->
+                    <div class="space-y-4">
+                        <h4 class="text-sm font-bold text-slate-400 uppercase tracking-widest"><i class="fa-solid fa-network-wired mr-1.5 text-emerald-500"></i> 生命長大成形之轉職軌跡：</h4>
+                        <div id="evolution-path-visualizer" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- 新手規則說明分頁 -->
+                <div id="tab-rules" class="tab-content flex-1 hidden space-y-6">
+                    <div class="border-b border-slate-800/80 pb-4">
+                        <h2 class="text-2xl font-black text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-book-open text-emerald-400"></i> 新手天路生存指南
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">在心思與魂中陰霾交織的文字對決中，生命的成熟操練能讓您無往不利。</p>
+                    </div>
+
+                    <div class="space-y-4 text-sm text-slate-300">
+                        <section class="space-y-2">
+                            <h3 class="font-bold text-base text-slate-100 flex items-center gap-2"><span class="w-2 h-2 rounded bg-emerald-400"></span> 一、什麼是「生命構成」與「心思陰霾」？</h3>
+                            <p class="pl-4 leading-relaxed">
+                                您所攜帶、操練抓取的超凡意志，稱為 <strong>「生命構成」</strong>（晨興、禱告、真理、交通）。您的對手並非鬼怪，而是心思與魂中的陰霾：<strong>枯乾、分心、壓力、疲憊</strong>。這是一場重新奪回心思主權的對決！
+                            </p>
+                        </section>
+
+                        <section class="space-y-2">
+                            <h3 class="font-bold text-base text-slate-100 flex items-center gap-2"><span class="w-2 h-2 rounded bg-emerald-400"></span> 二、賽爾號式招式機理</h3>
+                            <p class="pl-4 leading-relaxed">
+                                每個生命構成都配備有 <strong>4 個招式</strong>，基本包含：
+                            </p>
+                            <ul class="list-disc pl-9 space-y-1 text-xs">
+                                <li>兩個主動攻擊招式（具高威力或概率暴擊）</li>
+                                <li>一個對我方加 信心Buff 或是使陰霾陷入 Debuff 的狀態技</li>
+                                <li>一個核心顧惜與生命扶持招式（如高比例治癒、吸取生命或自我復甦）</li>
+                            </ul>
+                        </section>
+
+                        <section class="space-y-2">
+                            <h3 class="font-bold text-base text-slate-100 flex items-center gap-2"><span class="w-2 h-2 rounded bg-emerald-400"></span> 三、生命長大與成形轉職</h3>
+                            <p class="pl-4 leading-relaxed">
+                                隨著對戰與操練獲取經驗，生命將不斷長大。在特定成熟階段，可至 <strong>【轉職神殿】</strong> 獲得成形跨越，招式威力與名稱全面突破：
+                            </p>
+                            <div class="grid grid-cols-3 gap-3 text-center pl-4 mt-2">
+                                <div class="p-3 bg-slate-900/50 border border-slate-800 rounded-lg text-xs">
+                                    <div class="text-emerald-400 font-bold">LV 30 一階成熟</div>
+                                    <p class="text-slate-400 text-[10px] mt-1">解鎖生命流派 (雙分支)</p>
+                                </div>
+                                <div class="p-3 bg-slate-900/50 border border-slate-800 rounded-lg text-xs">
+                                    <div class="text-teal-400 font-bold">LV 70 二階成熟</div>
+                                    <p class="text-slate-400 text-[10px] mt-1">覺醒生命守望 (高幅屬性)</p>
+                                </div>
+                                <div class="p-3 bg-slate-900/50 border border-slate-800 rounded-lg text-xs">
+                                    <div class="text-cyan-400 font-bold">LV 100 終極得勝</div>
+                                    <p class="text-slate-400 text-[10px] mt-1">化身為至高得勝者</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="space-y-2">
+                            <h3 class="font-bold text-base text-slate-100 flex items-center gap-2"><span class="w-2 h-2 rounded bg-emerald-400"></span> 四、每日基本操練</h3>
+                            <p class="pl-4 leading-relaxed">
+                                生命增長需要天天實行 <strong>【操練任務】</strong>（呼求主名、禱告、讀經）。**每項操練每天限制完成一次**，這將提供最穩定可靠的金幣補給。
+                            </p>
+                        </section>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 彈窗群 -->
+    <!-- 1. 修改名稱彈窗 -->
+    <div id="modal-name-edit" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm hidden">
+        <div class="w-full max-w-sm glass-panel p-6 rounded-2xl mx-4 space-y-4">
+            <h3 class="text-lg font-bold text-slate-100">修改聖徒名稱</h3>
+            <input type="text" id="modal-name-input" class="w-full px-4 py-3 rounded-lg glass-input text-sm" placeholder="請輸入新名稱">
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeNameEditModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg transition-all">取消</button>
+                <button onclick="saveNewName()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition-all">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 儲值鑽石彈窗 -->
+    <div id="modal-recharge" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm hidden">
+        <div class="w-full max-w-md glass-panel p-6 rounded-2xl mx-4 space-y-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-amber-200">
+                        <i class="fa-solid fa-gem text-cyan-400 mr-2"></i> 恩典召會：鑽石儲值
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">此商城目前不開放真實支付交易，但為您展現 VIP 方案！</p>
+                </div>
+                <button onclick="closeRechargeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-lg flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-200 text-sm">初醒者生命核 (100 鑽石)</div>
+                        <p class="text-[10px] text-slate-400">解鎖新手加持禮遇</p>
+                    </div>
+                    <button onclick="triggerDisabledPay()" class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs rounded shadow-md">$ 0.99</button>
+                </div>
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-lg flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-200 text-sm">恩光漫溢匣 (600 鑽石)</div>
+                        <p class="text-[10px] text-slate-400">送額外 50 鑽石 + 晨光藥水</p>
+                    </div>
+                    <button onclick="triggerDisabledPay()" class="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs rounded shadow-md">$ 4.99</button>
+                </div>
+                <div class="p-3 bg-emerald-950/20 border border-emerald-500/30 rounded-lg flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-emerald-200 text-sm">新耶路撒冷至高神諭 (1500 鑽石)</div>
+                        <p class="text-[10px] text-emerald-400">送額外 200 鑽石 + 頂級轉職券</p>
+                    </div>
+                    <button onclick="triggerDisabledPay()" class="px-3 py-1.5 bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-black text-xs rounded shadow-md">$ 12.99</button>
+                </div>
+            </div>
+
+            <div class="bg-amber-950/20 border border-amber-800/30 p-3 rounded-lg text-center">
+                <p class="text-xs text-amber-300 font-medium">✨ 「儲值功能在生命建造升級中暫不開放，敬請期待更崇高的召會體驗！」 ✨</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 對戰中使用道具選單 -->
+    <div id="modal-battle-item" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm hidden">
+        <div class="w-full max-w-sm glass-panel p-6 rounded-2xl mx-4 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-100">使用顧惜品</h3>
+                <button onclick="closeBattleItemMenu()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="space-y-3">
+                <div class="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-100 text-sm">生命顧惜水</div>
+                        <p class="text-xs text-slate-400">立刻恢復我方 50% 的生命度</p>
+                        <p class="text-[10px] text-indigo-400 mt-1">目前庫存: <span id="bt-item-pot-count">0</span> 瓶</p>
+                    </div>
+                    <button id="use-pot-btn" onclick="executeUsePotionInBattle()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-lg transition-all">
+                        使用
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 四大初始基礎生命構成定義
+        const BASE_CONSTITUTIONS = [
+            {
+                id: 'morning_revival',
+                name: '晨興構成',
+                focus: '專注',
+                desc: '專注於清晨的警醒、晨光微熹，能在對戰中以高頻、蓄力的專注度突破心思陰霾。',
+                hp: 120,
+                atk: 25,
+                def: 12,
+                color: 'emerald',
+                moves: [
+                    { name: '晨光微熹', power: 25, type: 'atk', desc: '射出晨光，造成25點生命衝擊' },
+                    { name: '專注凝神', power: 1.5, type: 'buff', desc: '使自己的攻擊力提升50%，持續2回合' },
+                    { name: '清晨呼求', power: 18, type: 'debuff', desc: '造成18點傷害，並使對手的防禦力下降20%' },
+                    { name: '靈裡甦醒', power: 30, type: 'heal', desc: '聚集早晨靈能，恢復30%最大生命' }
+                ]
+            },
+            {
+                id: 'prayer',
+                name: '禱告構成',
+                focus: '穩定',
+                desc: '心思沉澱，以極致的穩定性架構生命之牆，擅長防守反擊與持續生命恢復。',
+                hp: 150,
+                atk: 18,
+                def: 20,
+                color: 'blue',
+                moves: [
+                    { name: '跪膝懇求', power: 20, type: 'atk', desc: '以至誠力量衝擊，造成20點傷害' },
+                    { name: '信心之盾', power: 0.5, type: 'buff', desc: '在接下來3回合內，心思受到的傷害減少50%' },
+                    { name: '雙手舉起', power: 15, type: 'drain', desc: '造成15點生命抽吸，並將其50%轉化為自身HP' },
+                    { name: '平安流淌', power: 35, type: 'heal', desc: '恢復35%最大生命' }
+                ]
+            },
+            {
+                id: 'truth',
+                name: '真理構成',
+                focus: '理解',
+                desc: '以深層的真理剖析話語，擁有穿透性的傷害與精準無比的暴擊天賦。',
+                hp: 110,
+                atk: 28,
+                def: 10,
+                color: 'purple',
+                moves: [
+                    { name: '兩刃利劍', power: 28, type: 'atk', desc: '高精密剖析，造成28點傷害' },
+                    { name: '亮光剖析', power: 1.5, type: 'crit', desc: '下一擊暴擊機率提升至100%' },
+                    { name: '真理束腰', power: 15, type: 'buff', desc: '提升自身防禦力30%，持續3回合' },
+                    { name: '聖言亮光', power: 25, type: 'heal', desc: '恢復25%生命並隨機解鎖對手防禦狀態' }
+                ]
+            },
+            {
+                id: 'fellowship',
+                name: '交通構成',
+                focus: '連結',
+                desc: '活水相連，能與宇宙生命源頭產生高度共振，擁有強大的續航力與肢體相顧。',
+                hp: 130,
+                atk: 22,
+                def: 15,
+                color: 'indigo',
+                moves: [
+                    { name: '水流激盪', power: 22, type: 'atk', desc: '噴射生命活水，造成22點傷害' },
+                    { name: '肢體聯結', power: 1.25, type: 'buff', desc: '提升自身攻擊與防禦各25%，持續2回合' },
+                    { name: '恩典滿溢', power: 15, type: 'debuff', desc: '造成15點傷害，並減少對手30%的攻擊力' },
+                    { name: '彼此洗腳', power: 30, type: 'heal', desc: '恢復30%生命，並洗去自身所有負面Debuff' }
+                ]
+            }
+        ];
+
+        // 轉職進化樹
+        const EVOLUTION_TREE = {
+            morning_revival: {
+                level30: [
+                    { id: 'morning_watch', name: '儆醒晨興者', desc: '專注於戰略進攻。升級招式，造成更狂暴的晨光打擊。', hpMult: 1.5, atkMult: 1.8, defMult: 1.4 },
+                    { id: 'morning_think', name: '專注深思者', desc: '強化防禦與輔助生存，專門進行深思瞑想。', hpMult: 1.8, atkMult: 1.4, defMult: 1.7 }
+                ],
+                level70: {
+                    morning_watch: { id: 'morning_star', name: '晨星引導者', desc: '如黎明晨星，徹底擊穿心思阻礙。', hpMult: 2.2, atkMult: 2.6, defMult: 1.9 },
+                    morning_think: { id: 'revelation_seeker', name: '啟示尋求者', desc: '洞穿一切事物核心的先驅。', hpMult: 2.6, atkMult: 2.0, defMult: 2.4 }
+                },
+                level100: {
+                    morning_star: { id: 'dawn_overcomer', name: '黎明得勝者', desc: '終極得勝形態，與公義太陽一同升起。', hpMult: 3.5, atkMult: 4.2, defMult: 3.0 },
+                    revelation_seeker: { id: 'glorious_light', name: '輝煌真光使', desc: '神聖真光的生機化身。', hpMult: 4.0, atkMult: 3.2, defMult: 3.8 }
+                }
+            },
+            prayer: {
+                level30: [
+                    { id: 'inner_chamber', name: '內室代求者', desc: '精通生命吸取與源源不斷的生命扶持力。', hpMult: 1.9, atkMult: 1.4, defMult: 1.5 },
+                    { id: 'firm_standing', name: '堅固站立者', desc: '防禦大師，反傷與減傷能力極致化。', hpMult: 1.7, atkMult: 1.6, defMult: 2.0 }
+                ],
+                level70: {
+                    inner_chamber: { id: 'incense_altar', name: '香壇守望者', desc: '心香代求不息，在靈裡守望。', hpMult: 2.8, atkMult: 2.1, defMult: 2.2 },
+                    firm_standing: { id: 'rock_declarer', name: '磐石宣告者', desc: '如磐石般不可撼動，釋放宣告。', hpMult: 2.5, atkMult: 2.4, defMult: 3.0 }
+                },
+                level100: {
+                    inner_chamber: { id: 'priestly_overcomer', name: '祭司得勝者', desc: '長進祭司的極致，掌管神聖生命核心。', hpMult: 4.2, atkMult: 3.2, defMult: 3.4 },
+                    rock_declarer: { id: 'full_armor', name: '全副軍裝使', desc: '身披全副神聖武裝，生命極其堅固。', hpMult: 3.8, atkMult: 3.6, defMult: 4.5 }
+                }
+            },
+            truth: {
+                level30: [
+                    { id: 'pure_milk', name: '純淨話奶者', desc: '擅長真理打擊與使心思陰霾陷入迷茫。', hpMult: 1.4, atkMult: 1.9, defMult: 1.4 },
+                    { id: 'spirit_dissect', name: '靈深剖析者', desc: '完全拋棄防禦的話語解開流。', hpMult: 1.2, atkMult: 2.2, defMult: 1.2 }
+                ],
+                level70: {
+                    pure_milk: { id: 'holy_word', name: '聖言教授者', desc: '解構聖言奧秘，降低對手一切阻礙。', hpMult: 2.2, atkMult: 2.8, defMult: 2.1 },
+                    spirit_dissect: { id: 'word_unfolder', name: '話語解開者', desc: '話語一解開就發出亮光，造成多段穿刺傷害。', hpMult: 1.9, atkMult: 3.4, defMult: 1.8 }
+                },
+                level100: {
+                    holy_word: { id: 'truth_pillar', name: '真理柱石者', desc: '真理的柱石與根基，守護全召會。', hpMult: 3.5, atkMult: 4.0, defMult: 3.5 },
+                    word_unfolder: { id: 'wisdom_radiance', name: '智慧光輝者', desc: '將神聖智慧化作烈日強光，消除所有負面陰霾。', hpMult: 3.0, atkMult: 5.0, defMult: 2.8 }
+                }
+            },
+            fellowship: {
+                level30: [
+                    { id: 'body_builder', name: '身體建造者', desc: '激發身體共鳴，擅長各項生命屬性均衡成長。', hpMult: 1.6, atkMult: 1.6, defMult: 1.6 },
+                    { id: 'shepherd_feeder', name: '牧養餵養者', desc: '持續的生機護盾和生命扶持、高生命流派。', hpMult: 2.0, atkMult: 1.3, defMult: 1.6 }
+                ],
+                level70: {
+                    body_builder: { id: 'organic_connector', name: '生機聯結者', desc: '將生命管路生機地連結。', hpMult: 2.4, atkMult: 2.4, defMult: 2.4 },
+                    shepherd_feeder: { id: 'living_water', name: '活水管道者', desc: '源源不絕的活水源頭，神蹟自愈。', hpMult: 3.0, atkMult: 1.9, defMult: 2.4 }
+                },
+                level100: {
+                    organic_connector: { id: 'new_jerusalem', name: '新耶路撒冷使', desc: '聖城榮光，統帥身體的終極得勝者。', hpMult: 3.8, atkMult: 3.8, defMult: 3.8 },
+                    shepherd_feeder: { id: 'overflow_grace', name: '滿溢恩典使', desc: '恩典無上限滿溢，不可被戰勝的神聖之盾。', hpMult: 4.5, atkMult: 2.8, defMult: 3.5 }
+                }
+            }
+        };
+
+        // 預置管理員帳號 (若未能成功讀取 data.txt 時之本地預留後路)
+        const ADMIN_ACCOUNT = {
+            code: "20000001",
+            password: "admin789",
+            name: "Conan弟兄",
+            gold: 5000,
+            diamonds: 999,
+            inventory: { potion: 10, expDrink: 5, card: 2 },
+            completedMissions: { call: "", pray: "", read: "" },
+            constitution: {
+                base_id: 'morning_revival',
+                name: '晨興構成',
+                level: 32,
+                exp: 1200,
+                curHp: 320,
+                job_tier: 'level30',
+                job_id: 'morning_watch',
+                job_name: '儆醒晨興者',
+                skills: [
+                    { name: '極光照射', power: 45, type: 'atk', desc: '造成45點生命衝擊' },
+                    { name: '高階生命意志', power: 1.8, type: 'buff', desc: '使自己的攻擊力提升80%，持續2回合' },
+                    { name: '屬靈震撼波', power: 32, type: 'debuff', desc: '造成32點傷害，並減少對手30%的防禦' },
+                    { name: '生命大自愈', power: 40, type: 'heal', desc: '恢復40%最大生命' }
+                ]
+            }
+        };
+
+        let state = {
+            currentUser: null,
+            activeTab: 'battle',
+            selectedBaseId: null,
+            usersDatabase: {}, // 內存中合併 data.txt & localStorage 的玩家清單
+            battle: {
+                inBattle: false,
+                difficulty: 'medium',
+                enemy: null,
+                playerTempHp: 0,
+                enemyTempHp: 0,
+                playerBuffs: { atkMult: 1, dmgRed: 0, crit: false },
+                enemyBuffs: { atkMult: 1, dmgRed: 0 },
+                logs: [],
+                usedItemThisTurn: false
+            }
+        };
+
+        let missionTimers = { call: null, pray: null, read: null };
+
+        // 取得目前 YYYY-MM-DD 格式日期以確保每日任務僅能執行一次
+        function getTodayDateString() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 核心功能：自根目錄讀取 data.txt
+        async function loadUsersFromDataTxt() {
+            const syncStatusText = document.getElementById('sync-status-text');
+            try {
+                const response = await fetch('data.txt?t=' + Date.now()); // 避免瀏覽器快取
+                if (!response.ok) throw new Error('讀取失敗');
+                const text = await response.text();
+                const users = JSON.parse(text);
+                
+                users.forEach(u => {
+                    state.usersDatabase[u.code] = u;
+                    localStorage.setItem(`user_${u.code}`, JSON.stringify(u));
+                });
+
+                syncStatusText.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> 已連結主機 data.txt`;
+                syncStatusText.className = "text-emerald-400 font-bold flex items-center gap-1.5";
+                showToast("成功自 data.txt 載入並同步資料庫！", "success");
+            } catch (e) {
+                console.warn("未能成功讀取 data.txt，使用本地快取運作：", e);
+                syncStatusText.innerHTML = `<i class="fa-solid fa-circle-exclamation text-amber-500"></i> 未能讀取 data.txt (使用本地快取)`;
+                syncStatusText.className = "text-amber-500 font-bold flex items-center gap-1.5";
+                
+                // 本地快取備用載入
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith('user_')) {
+                        try {
+                            const u = JSON.parse(localStorage.getItem(key));
+                            state.usersDatabase[u.code] = u;
+                        } catch (err) {}
+                    }
+                }
+                // 確保預置管理員可用
+                if (!state.usersDatabase[ADMIN_ACCOUNT.code]) {
+                    state.usersDatabase[ADMIN_ACCOUNT.code] = ADMIN_ACCOUNT;
+                    localStorage.setItem(`user_${ADMIN_ACCOUNT.code}`, JSON.stringify(ADMIN_ACCOUNT));
+                }
+            }
+        }
+
+        // 核心功能：自動同步寫入伺服器的 save.php (背景實時保存至 data.txt)
+        async function syncDataToServer() {
+            const allUsers = [];
+            const trackedCodes = new Set();
+            
+            Object.values(state.usersDatabase).forEach(u => {
+                allUsers.push(u);
+                trackedCodes.add(u.code);
+            });
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('user_')) {
+                    try {
+                        const u = JSON.parse(localStorage.getItem(key));
+                        if (!trackedCodes.has(u.code)) {
+                            allUsers.push(u);
+                            trackedCodes.add(u.code);
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            const syncIndicator = document.getElementById('server-sync-indicator');
+            if (syncIndicator) {
+                syncIndicator.innerHTML = `<i class="fa-solid fa-rotate text-sky-400 animate-spin"></i> <span class="text-sky-400">正在同步中...</span>`;
+            }
+
+            try {
+                const response = await fetch('save.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(allUsers)
+                });
+                if (response.ok) {
+                    if (syncIndicator) {
+                        syncIndicator.innerHTML = `<i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i> <span class="text-emerald-400">主機同步成功</span>`;
+                    }
+                    console.log("生命數據已成功覆蓋寫入主機 data.txt");
+                } else {
+                    throw new Error("伺服器同步失敗");
+                }
+            } catch (e) {
+                console.warn("同步至 save.php 失敗 (此為正常現象，若您尚未在 PHP 伺服器部署 save.php)，已先儲存至本機快取：", e);
+                if (syncIndicator) {
+                    syncIndicator.innerHTML = `<i class="fa-solid fa-cloud-bolt text-amber-500"></i> <span class="text-amber-500">主機未同步 (已存本地)</span>`;
+                }
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-lg text-xs font-bold shadow-lg transition-all duration-300 transform translate-x-10 opacity-0 pointer-events-auto flex items-center gap-2 border`;
+            
+            if (type === 'success') {
+                toast.className += ' bg-emerald-950/90 text-emerald-300 border-emerald-500/30';
+                toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i> ${message}`;
+            } else if (type === 'error') {
+                toast.className += ' bg-red-950/90 text-red-300 border-red-500/30';
+                toast.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-400"></i> ${message}`;
+            } else {
+                toast.className += ' bg-slate-900/90 text-slate-200 border-slate-700/50';
+                toast.innerHTML = `<i class="fa-solid fa-bell text-slate-400"></i> ${message}`;
+            }
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-10', 'opacity-0');
+            }, 50);
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3500);
+        }
+
+        function switchAuthTab(tab) {
+            const loginBtn = document.getElementById('tab-login-btn');
+            const regBtn = document.getElementById('tab-register-btn');
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+
+            if (tab === 'login') {
+                loginBtn.className = "flex-1 py-3 text-center border-b-2 border-emerald-500 text-emerald-400 font-semibold transition-all duration-300";
+                regBtn.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-semibold transition-all duration-300";
+                loginForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+            } else {
+                regBtn.className = "flex-1 py-3 text-center border-b-2 border-emerald-500 text-emerald-400 font-semibold transition-all duration-300";
+                loginBtn.className = "flex-1 py-3 text-center border-b-2 border-transparent text-slate-400 font-semibold transition-all duration-300";
+                regForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        }
+
+        function quickFillAdmin() {
+            document.getElementById('login-code').value = ADMIN_ACCOUNT.code;
+            document.getElementById('login-password').value = ADMIN_ACCOUNT.password;
+            showToast("已自動填入 Conan弟兄 管理員帳號！");
+        }
+
+        function generateUniqueCode() {
+            let code = "2";
+            for (let i = 0; i < 7; i++) {
+                code += Math.floor(Math.random() * 10).toString();
+            }
+            return code;
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const pwd = document.getElementById('reg-password').value;
+            const pwdConfirm = document.getElementById('reg-password-confirm').value;
+
+            if (pwd !== pwdConfirm) {
+                showToast("設定密碼與確認密碼不相符！", "error");
+                return;
+            }
+
+            const code = generateUniqueCode();
+            
+            const newUser = {
+                code: code,
+                password: pwd,
+                name: name,
+                gold: 1000,
+                diamonds: 0,
+                inventory: { potion: 3, expDrink: 1, card: 0 },
+                completedMissions: { call: "", pray: "", read: "" },
+                constitution: null
+            };
+
+            // 儲存至內存與本地
+            state.usersDatabase[code] = newUser;
+            localStorage.setItem(`user_${code}`, JSON.stringify(newUser));
+            
+            showToast(`註冊成功！您的玩家代號為：【${code}】！`, "success");
+            
+            // 實時保存同步至 data.txt
+            syncDataToServer();
+
+            // 引導玩家至登入
+            switchAuthTab('login');
+            document.getElementById('login-code').value = code;
+            document.getElementById('login-password').value = pwd;
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const code = document.getElementById('login-code').value.trim();
+            const pwd = document.getElementById('login-password').value;
+
+            const userData = state.usersDatabase[code];
+            if (!userData) {
+                showToast("查無此代號，請確認註冊或是否載入 data.txt 失敗！", "error");
+                return;
+            }
+
+            if (userData.password !== pwd) {
+                showToast("密碼驗證有誤，請重試！", "error");
+                return;
+            }
+
+            state.currentUser = userData;
+            showToast(`歡迎與眾聖徒同來操練，${userData.name}！`, "success");
+            
+            document.getElementById('auth-screen').classList.add('hidden');
+            checkConstitutionChoice();
+        }
+
+        function checkConstitutionChoice() {
+            if (!state.currentUser.constitution) {
+                document.getElementById('choice-screen').classList.remove('hidden');
+                document.getElementById('game-screen').classList.add('hidden');
+                renderBaseChoices();
+            } else {
+                document.getElementById('choice-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
+                saveUserData();
+                updateDashboardUI();
+                switchTab('battle');
+            }
+        }
+
+        function handleLogout() {
+            state.currentUser = null;
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('choice-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast("您已退下操練防線。願主在日常中與您同在！");
+        }
+
+        function saveUserData() {
+            if (state.currentUser && state.currentUser.code) {
+                state.usersDatabase[state.currentUser.code] = state.currentUser;
+                localStorage.setItem(`user_${state.currentUser.code}`, JSON.stringify(state.currentUser));
+                // 背景實時寫入主機的 data.txt
+                syncDataToServer();
+            }
+        }
+
+        function renderBaseChoices() {
+            const container = document.getElementById('base-choices-container');
+            container.innerHTML = '';
+            
+            BASE_CONSTITUTIONS.forEach(c => {
+                let borderCol = 'border-slate-800 hover:border-emerald-500/50';
+                let textCol = 'text-emerald-400';
+                let icon = 'fa-spa';
+                
+                if (c.id === 'prayer') { icon = 'fa-hands-praying'; textCol = 'text-blue-400'; }
+                if (c.id === 'truth') { icon = 'fa-book-open'; textCol = 'text-purple-400'; }
+                if (c.id === 'fellowship') { icon = 'fa-users'; textCol = 'text-indigo-400'; }
+
+                container.innerHTML += `
+                    <div onclick="selectBase('${c.id}')" id="card-${c.id}" class="glass-panel p-5 rounded-xl border-2 ${borderCol} cursor-pointer transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between h-full group">
+                        <div>
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="p-3 bg-slate-900/80 rounded-lg ${textCol} group-hover:scale-110 transition-all"><i class="fa-solid ${icon} text-xl"></i></span>
+                                <span class="text-xs px-2 py-0.5 bg-slate-800 rounded text-slate-400 font-bold">${c.focus}心思</span>
+                            </div>
+                            <h3 class="font-extrabold text-lg text-slate-100">${c.name}</h3>
+                            <p class="text-xs text-slate-400 mt-2 leading-relaxed">${c.desc}</p>
+                        </div>
+                        <div class="mt-6 border-t border-slate-800/80 pt-4 grid grid-cols-3 gap-1 text-center text-[10px] text-slate-400">
+                            <div>HP <strong class="block text-rose-400 mt-0.5 text-xs font-mono">${c.hp}</strong></div>
+                            <div>ATK <strong class="block text-amber-400 mt-0.5 text-xs font-mono">${c.atk}</strong></div>
+                            <div>DEF <strong class="block text-blue-400 mt-0.5 text-xs font-mono">${c.def}</strong></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function selectBase(id) {
+            state.selectedBaseId = id;
+            
+            BASE_CONSTITUTIONS.forEach(c => {
+                const card = document.getElementById(`card-${c.id}`);
+                card.className = card.className.replace(/border-emerald-500|border-blue-500|border-purple-500|border-indigo-500/g, 'border-slate-850');
+                card.classList.remove('ring-4', 'ring-opacity-30', 'ring-emerald-500', 'ring-blue-500', 'ring-purple-500', 'ring-indigo-500');
+            });
+
+            const selectedBase = BASE_CONSTITUTIONS.find(c => c.id === id);
+            const card = document.getElementById(`card-${id}`);
+            let color = selectedBase.color;
+            card.classList.add(`border-${color}-500`, 'ring-4', `ring-${color}-500/30`);
+            
+            document.getElementById('confirm-choice-btn').removeAttribute('disabled');
+        }
+
+        function confirmBaseChoice() {
+            if (!state.selectedBaseId) return;
+
+            const base = BASE_CONSTITUTIONS.find(c => c.id === state.selectedBaseId);
+            
+            state.currentUser.constitution = {
+                base_id: base.id,
+                name: base.name,
+                level: 1,
+                exp: 0,
+                curHp: base.hp,
+                job_tier: 'base',
+                job_id: null,
+                job_name: '基礎構成',
+                skills: JSON.parse(JSON.stringify(base.moves))
+            };
+
+            showToast(`喚醒成功：${base.name}！開始生命長大之旅。`);
+            saveUserData();
+            checkConstitutionChoice();
+        }
+
+        function getConstitutionStats(c) {
+            const base = BASE_CONSTITUTIONS.find(b => b.id === c.base_id);
+            if (!base) return { hp: 100, atk: 10, def: 5 };
+
+            let lvl = c.level;
+            
+            let rawHp = base.hp + (lvl - 1) * 12;
+            let rawAtk = base.atk + (lvl - 1) * 3;
+            let rawDef = base.def + (lvl - 1) * 1.2;
+
+            let hpMult = 1;
+            let atkMult = 1;
+            let defMult = 1;
+
+            if (c.job_tier === 'level30' && c.job_id) {
+                const job = EVOLUTION_TREE[c.base_id].level30.find(j => j.id === c.job_id);
+                if (job) { hpMult = job.hpMult; atkMult = job.atkMult; defMult = job.defMult; }
+            } else if (c.job_tier === 'level70' && c.job_id) {
+                const job = EVOLUTION_TREE[c.base_id].level70[c.job_id];
+                if (job) { hpMult = job.hpMult; atkMult = job.atkMult; defMult = job.defMult; }
+            } else if (c.job_tier === 'level100' && c.job_id) {
+                const job = EVOLUTION_TREE[c.base_id].level100[c.job_id];
+                if (job) { hpMult = job.hpMult; atkMult = job.atkMult; defMult = job.defMult; }
+            }
+
+            return {
+                maxHp: Math.round(rawHp * hpMult),
+                atk: Math.round(rawAtk * atkMult),
+                def: Math.round(rawDef * defMult)
+            };
+        }
+
+        function getExpNeeded(lvl) {
+            return Math.round(100 * Math.pow(lvl, 1.3));
+        }
+
+        function updateDashboardUI() {
+            if (!state.currentUser) return;
+            const u = state.currentUser;
+            const c = u.constitution;
+
+            document.getElementById('player-display-name').textContent = u.name;
+            document.getElementById('player-display-code').textContent = u.code;
+            document.getElementById('player-gold').textContent = u.gold;
+            document.getElementById('player-diamonds').textContent = u.diamonds;
+
+            if (c) {
+                const stats = getConstitutionStats(c);
+                document.getElementById('aside-const-name').textContent = c.name;
+                document.getElementById('aside-const-job').textContent = c.job_tier === 'base' ? '基礎構成' : c.job_name;
+                document.getElementById('aside-const-level').textContent = `LV.${c.level}`;
+                
+                const expNeed = getExpNeeded(c.level);
+                document.getElementById('aside-const-exp-text').textContent = `${c.exp} / ${expNeed}`;
+                const expPct = Math.min(100, (c.exp / expNeed) * 100);
+                document.getElementById('aside-const-exp-bar').style.width = `${expPct}%`;
+
+                document.getElementById('aside-const-hp').textContent = `${c.curHp} / ${stats.maxHp}`;
+                document.getElementById('aside-const-atk').textContent = stats.atk;
+                document.getElementById('aside-const-def').textContent = stats.def;
+            }
+
+            document.getElementById('inv-count-pot').textContent = u.inventory.potion;
+            document.getElementById('inv-count-exp').textContent = u.inventory.expDrink;
+            document.getElementById('inv-count-card').textContent = u.inventory.card;
+            
+            document.getElementById('bt-item-count').textContent = u.inventory.potion;
+
+            updateMissionsUI();
+        }
+
+        // 每日任務：每日限做一次鎖定檢測
+        function updateMissionsUI() {
+            if (!state.currentUser) return;
+            const u = state.currentUser;
+            if (!u.completedMissions) {
+                u.completedMissions = { call: "", pray: "", read: "" };
+            }
+            const today = getTodayDateString();
+
+            ['call', 'pray', 'read'].forEach(type => {
+                const btn = document.getElementById(`btn-mission-${type}`);
+                if (btn) {
+                    if (u.completedMissions[type] === today) {
+                        btn.textContent = "今日已操練";
+                        btn.setAttribute('disabled', 'true');
+                        btn.className = "px-5 py-2.5 bg-slate-800 text-slate-500 text-xs font-bold rounded-lg cursor-not-allowed";
+                    } else {
+                        let labelText = type === 'call' ? '呼求 (3秒)' : (type === 'pray' ? '禱告 (8秒)' : '讀經 (15秒)');
+                        btn.textContent = labelText;
+                        btn.removeAttribute('disabled');
+                        let colorClass = type === 'call' ? 'bg-emerald-600 hover:bg-emerald-500' : (type === 'pray' ? 'bg-blue-600 hover:bg-blue-500' : 'bg-purple-600 hover:bg-purple-500');
+                        btn.className = `px-5 py-2.5 ${colorClass} text-white text-xs font-bold rounded-lg transition-all duration-300`;
+                    }
+                }
+            });
+        }
+
+        function switchTab(tabId) {
+            if (state.battle.inBattle && tabId !== 'battle') {
+                showToast("正在與心思陰霾對決中，請完成對決！", "error");
+                return;
+            }
+
+            state.activeTab = tabId;
+            
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left text-slate-400 hover:bg-slate-800/50 hover:text-slate-200";
+            });
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`menu-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "flex-1 md:flex-none flex items-center justify-center md:justify-start gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-300 text-left bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+            }
+
+            if (tabId === 'evolution') {
+                renderEvolutionTemple();
+            }
+            
+            updateDashboardUI();
+        }
+
+        function performMission(type) {
+            if (state.battle.inBattle) {
+                showToast("心思正在激戰中，無法在此時實行操練！", "error");
+                return;
+            }
+
+            const u = state.currentUser;
+            if (!u.completedMissions) {
+                u.completedMissions = { call: "", pray: "", read: "" };
+            }
+            const today = getTodayDateString();
+
+            if (u.completedMissions[type] === today) {
+                showToast("今日已完成此項生命操練，明日請早！", "error");
+                return;
+            }
+
+            const btn = document.getElementById(`btn-mission-${type}`);
+            const progressContainer = document.getElementById(`progress-${type}-container`);
+            const progressBar = document.getElementById(`progress-${type}-bar`);
+
+            btn.setAttribute('disabled', 'true');
+            btn.className = "px-5 py-2.5 bg-slate-800 text-slate-500 text-xs font-bold rounded-lg cursor-not-allowed";
+            progressContainer.classList.remove('hidden');
+            progressBar.style.width = '0%';
+
+            let duration = type === 'call' ? 3000 : (type === 'pray' ? 8000 : 15000);
+            let reward = type === 'call' ? 100 : (type === 'pray' ? 300 : 600);
+            let start = Date.now();
+
+            showToast(`開始實行操練：${type === 'call' ? '呼求主名' : (type === 'pray' ? '進入禱告交通' : '浸潤聖言')}...`, "info");
+
+            missionTimers[type] = setInterval(() => {
+                let elapsed = Date.now() - start;
+                let pct = Math.min(100, (elapsed / duration) * 100);
+                progressBar.style.width = `${pct}%`;
+
+                if (elapsed >= duration) {
+                    clearInterval(missionTimers[type]);
+                    progressContainer.classList.add('hidden');
+                    
+                    // 標記本日已完成此任務
+                    u.completedMissions[type] = today;
+                    u.gold += reward;
+
+                    showToast(`操練完成！金幣 +${reward}！`, "success");
+                    
+                    if (type === 'read') {
+                        const scriptures = [
+                            "「你的話是我腳前的燈，是我路上的光。」— 詩篇 119:105",
+                            "「因為凡呼求主名的，就必得救。」— 羅馬書 10:13",
+                            "「應當一無掛慮，只要凡事藉著禱告、祈求，帶著感謝，將你們所要的告訴神。」— 腓立比書 4:6",
+                            "「耶穌卻回答說，經上記著，“人活著不是單靠食物，乃是靠神口裡所出的一切話。”」— 馬太福音 4:4"
+                        ];
+                        const rand = scriptures[Math.floor(Math.random() * scriptures.length)];
+                        showToast(`💡 本日聖言供應：${rand}`, "info");
+                    }
+                    
+                    saveUserData();
+                    updateDashboardUI();
+                }
+            }, 100);
+        }
+
+        function buyItem(itemType) {
+            const u = state.currentUser;
+            let price = itemType === 'potion' ? 200 : (itemType === 'expDrink' ? 300 : 1000);
+
+            if (u.gold < price) {
+                showToast("金幣不足，多多完成生命操練取得金幣吧！", "error");
+                return;
+            }
+
+            u.gold -= price;
+            u.inventory[itemType] = (u.inventory[itemType] || 0) + 1;
+            
+            showToast(`成功購入商品！金幣 -${price}`, "success");
+            saveUserData();
+            updateDashboardUI();
+        }
+
+        function useExpDrinkDirectly() {
+            const u = state.currentUser;
+            if (u.inventory.expDrink <= 0) {
+                showToast("背包無生命長大原液，請先前去商城購買！", "error");
+                return;
+            }
+
+            u.inventory.expDrink--;
+            addExperience(500);
+            saveUserData();
+            updateDashboardUI();
+        }
+
+        function addExperience(amt) {
+            const c = state.currentUser.constitution;
+            if (!c) return;
+
+            c.exp += amt;
+            let expNeed = getExpNeeded(c.level);
+            let leveledUp = false;
+
+            while (c.exp >= expNeed) {
+                c.exp -= expNeed;
+                c.level++;
+                leveledUp = true;
+                expNeed = getExpNeeded(c.level);
+            }
+
+            if (leveledUp) {
+                showToast(`🎉 讚美主！您的意志生命構成長大成熟，升級為 LV.${c.level}！`, "success");
+                const stats = getConstitutionStats(c);
+                c.curHp = stats.maxHp;
+            } else {
+                showToast(`構成注入了 ${amt} 點長大經驗。`, "success");
+            }
+        }
+
+        function useResetCard() {
+            const u = state.currentUser;
+            if (u.gold < 1000 && u.inventory.card <= 0) {
+                showToast("金幣餘額不足，且背包內無構成修改卡！", "error");
+                return;
+            }
+
+            if (u.inventory.card > 0) {
+                u.inventory.card--;
+            } else {
+                u.gold -= 1000;
+            }
+
+            u.constitution = null;
+            showToast("意志重新組合，請喚醒您的新生命構成！", "success");
+            saveUserData();
+            checkConstitutionChoice();
+        }
+
+        function renderEvolutionTemple() {
+            const c = state.currentUser.constitution;
+            const container = document.getElementById('evo-action-container');
+            const pathVisualizer = document.getElementById('evolution-path-visualizer');
+            
+            if (!c) return;
+
+            const stats = getConstitutionStats(c);
+            document.getElementById('evo-status-name').textContent = c.name;
+            
+            let tierName = "基礎構成階段";
+            if (c.job_tier === 'level30') tierName = "一階成熟: " + c.job_name;
+            if (c.job_tier === 'level70') tierName = "二階成熟: " + c.job_name;
+            if (c.job_tier === 'level100') tierName = "至高得勝: " + c.job_name;
+            
+            document.getElementById('evo-status-tier').textContent = `${tierName} (LV.${c.level})`;
+
+            container.innerHTML = '';
+            
+            if (c.job_tier === 'base' && c.level >= 30) {
+                const branches = EVOLUTION_TREE[c.base_id].level30;
+                container.innerHTML = `
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button onclick="evolveTo('level30', '${branches[0].id}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition-all">成熟：【${branches[0].name}】</button>
+                        <button onclick="evolveTo('level30', '${branches[1].id}')" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg transition-all">成熟：【${branches[1].name}】</button>
+                    </div>
+                `;
+            } else if (c.job_tier === 'level30' && c.level >= 70) {
+                const nextJob = EVOLUTION_TREE[c.base_id].level70[c.job_id];
+                container.innerHTML = `
+                    <button onclick="evolveTo('level70', '${nextJob.id}')" class="px-6 py-2 bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs rounded-lg shadow-lg">第二階段生命長大：【${nextJob.name}】</button>
+                `;
+            } else if (c.job_tier === 'level70' && c.level >= 100) {
+                const nextJob = EVOLUTION_TREE[c.base_id].level100[c.job_id];
+                container.innerHTML = `
+                    <button onclick="evolveTo('level100', '${nextJob.id}')" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-500 hover:from-purple-500 text-white font-black text-xs rounded-lg shadow-lg">至高成熟得勝：【${nextJob.name}】</button>
+                `;
+            } else {
+                let nextReq = "達到 LV 30";
+                if (c.job_tier === 'level30') nextReq = "達到 LV 70";
+                if (c.job_tier === 'level70') nextReq = "達到 LV 100";
+                if (c.job_tier === 'level100') nextReq = "已達生命成熟最高境界";
+
+                container.innerHTML = `
+                    <span class="text-xs text-slate-400 italic">下一階段成熟轉職條件：${nextReq}</span>
+                `;
+            }
+
+            pathVisualizer.innerHTML = '';
+            const base = BASE_CONSTITUTIONS.find(b => b.id === c.base_id);
+
+            pathVisualizer.innerHTML += `
+                <div class="p-3 bg-slate-900/60 border ${c.job_tier === 'base' ? 'border-emerald-500' : 'border-slate-800'} rounded-lg text-center">
+                    <span class="text-[10px] text-slate-500 font-bold">起點</span>
+                    <h5 class="font-bold text-slate-200 mt-1">${base.name}</h5>
+                    <p class="text-[10px] text-slate-400 mt-1">LV 1+</p>
+                </div>
+            `;
+
+            let l30_name = c.job_tier !== 'base' ? c.job_name : "一階成熟分支";
+            pathVisualizer.innerHTML += `
+                <div class="p-3 bg-slate-900/60 border ${c.job_tier === 'level30' ? 'border-emerald-500' : 'border-slate-800'} rounded-lg text-center">
+                    <span class="text-[10px] text-slate-500 font-bold">一階 (LV30)</span>
+                    <h5 class="font-bold text-slate-200 mt-1">${l30_name}</h5>
+                    <p class="text-[10px] text-slate-400 mt-1">解鎖高階奧義</p>
+                </div>
+            `;
+
+            let l70_name = (c.job_tier === 'level70' || c.job_tier === 'level100') ? c.job_name : "二階成熟";
+            pathVisualizer.innerHTML += `
+                <div class="p-3 bg-slate-900/60 border ${c.job_tier === 'level70' ? 'border-emerald-500' : 'border-slate-800'} rounded-lg text-center">
+                    <span class="text-[10px] text-slate-500 font-bold">二階 (LV70)</span>
+                    <h5 class="font-bold text-slate-200 mt-1">${l70_name}</h5>
+                    <p class="text-[10px] text-slate-400 mt-1">生命守望</p>
+                </div>
+            `;
+
+            let l100_name = c.job_tier === 'level100' ? c.job_name : "至高成熟得勝";
+            pathVisualizer.innerHTML += `
+                <div class="p-3 bg-slate-900/60 border ${c.job_tier === 'level100' ? 'border-emerald-500' : 'border-slate-800'} rounded-lg text-center">
+                    <span class="text-[10px] text-slate-500 font-bold">終極 (LV100)</span>
+                    <h5 class="font-bold text-slate-200 mt-1">${l100_name}</h5>
+                    <p class="text-[10px] text-slate-400 mt-1">新耶路撒冷使者</p>
+                </div>
+            `;
+        }
+
+        function evolveTo(tier, jobId) {
+            const c = state.currentUser.constitution;
+            if (!c) return;
+
+            let jobDetails = null;
+            if (tier === 'level30') {
+                jobDetails = EVOLUTION_TREE[c.base_id].level30.find(j => j.id === jobId);
+            } else if (tier === 'level70') {
+                jobDetails = EVOLUTION_TREE[c.base_id].level70[jobId];
+            } else if (tier === 'level100') {
+                jobDetails = EVOLUTION_TREE[c.base_id].level100[jobId];
+            }
+
+            if (!jobDetails) return;
+
+            c.job_tier = tier;
+            c.job_id = jobId;
+            c.job_name = jobDetails.name;
+
+            upgradeConstitutionSkills(c);
+
+            const stats = getConstitutionStats(c);
+            c.curHp = stats.maxHp;
+
+            showToast(`🎉 生命成熟成功！進化成形為【${jobDetails.name}】！奧義解鎖！`, "success");
+            saveUserData();
+            updateDashboardUI();
+            renderEvolutionTemple();
+        }
+
+        function upgradeConstitutionSkills(c) {
+            let mult = 1;
+            if (c.job_tier === 'level30') mult = 1.5;
+            if (c.job_tier === 'level70') mult = 2.2;
+            if (c.job_tier === 'level100') mult = 3.5;
+
+            const base = BASE_CONSTITUTIONS.find(b => b.id === c.base_id);
+            let rawMoves = JSON.parse(JSON.stringify(base.moves));
+
+            if (c.job_tier === 'level30') {
+                rawMoves[0].name = "極光照射";
+                rawMoves[1].name = "高階生命意志";
+                rawMoves[2].name = "屬靈震撼波";
+                rawMoves[3].name = "生命大自愈";
+            } else if (c.job_tier === 'level70') {
+                rawMoves[0].name = "耀眼晨星爆擊";
+                rawMoves[1].name = "香壇神聖壁壘";
+                rawMoves[2].name = "天光真理破邪";
+                rawMoves[3].name = "生命活水恩泉";
+            } else if (c.job_tier === 'level100') {
+                rawMoves[0].name = "終極天路太陽風暴";
+                rawMoves[1].name = "新耶路撒冷黃金護盾";
+                rawMoves[2].name = "萬王之王審判印記";
+                rawMoves[3].name = "滿溢恩典無限神蹟";
+            }
+
+            rawMoves.forEach(m => {
+                if (m.type === 'atk' || m.type === 'debuff' || m.type === 'drain') {
+                    m.power = Math.round(m.power * mult);
+                } else if (m.type === 'buff' || m.type === 'crit') {
+                    m.power = m.power * (1 + (mult - 1) * 0.2);
+                } else if (m.type === 'heal') {
+                    m.power = Math.min(80, Math.round(m.power * (1 + (mult - 1) * 0.15)));
+                }
+            });
+
+            c.skills = rawMoves;
+        }
+
+        const ENEMY_TEMPLATES = {
+            '枯乾': { subtitle: '失去力量', focus: '防守型', baseHp: 110, baseAtk: 15, baseDef: 20 },
+            '分心': { subtitle: '注意力分散', focus: '爆發型', baseHp: 90, baseAtk: 24, baseDef: 10 },
+            '壓力': { subtitle: '內在壓迫', focus: '削弱型', baseHp: 130, baseAtk: 16, baseDef: 15 },
+            '疲憊': { subtitle: '消耗狀態', focus: '自愈型', baseHp: 100, baseAtk: 18, baseDef: 12 }
+        };
+
+        function setDifficulty(diff) {
+            state.battle.difficulty = diff;
+            document.querySelectorAll('#difficulty-btns button').forEach(b => {
+                b.className = "py-2 rounded-lg text-xs font-bold border border-slate-700 text-slate-400 hover:text-white transition-all";
+            });
+            const active = document.getElementById(`diff-${diff}`);
+            active.className = "py-2 rounded-lg text-xs font-bold border-2 border-emerald-500 text-emerald-400 transition-all";
+        }
+
+        function startBattle(enemyName) {
+            const playerConst = state.currentUser.constitution;
+            if (!playerConst) return;
+
+            if (playerConst.curHp <= 0) {
+                showToast("當前生命度已空，請先在商城購買或使用生命顧惜水！", "error");
+                return;
+            }
+
+            const template = ENEMY_TEMPLATES[enemyName];
+            
+            let eLevel = playerConst.level;
+            let mult = 1;
+            if (state.battle.difficulty === 'easy') { eLevel = Math.max(1, eLevel - 3); mult = 0.8; }
+            if (state.battle.difficulty === 'hard') { eLevel = eLevel + 4; mult = 1.4; }
+            if (state.battle.difficulty === 'boss') { eLevel = eLevel + 10; mult = 2.0; }
+
+            let maxHp = Math.round((template.baseHp + (eLevel - 1) * 11) * mult);
+            let atk = Math.round((template.baseAtk + (eLevel - 1) * 2.8) * mult);
+            let def = Math.round((template.baseDef + (eLevel - 1) * 1.1) * mult);
+
+            state.battle.inBattle = true;
+            state.battle.enemy = {
+                name: enemyName,
+                subtitle: template.subtitle,
+                level: eLevel,
+                maxHp: maxHp,
+                curHp: maxHp,
+                atk: atk,
+                def: def
+            };
+
+            state.battle.playerTempHp = playerConst.curHp;
+            state.battle.enemyTempHp = maxHp;
+            
+            state.battle.playerBuffs = { atkMult: 1, dmgRed: 0, crit: false, turnsBuff: 0, turnsDmgRed: 0 };
+            state.battle.enemyBuffs = { atkMult: 1, dmgRed: 0, turnsBuff: 0 };
+            state.battle.usedItemThisTurn = false;
+            
+            const logBox = document.getElementById('battle-log');
+            logBox.innerHTML = '';
+
+            document.getElementById('battle-prep-panel').classList.add('hidden');
+            document.getElementById('battle-active-panel').classList.remove('hidden');
+
+            appendLog(`⚔️ 對決開始！LV.${playerConst.level} ${playerConst.name} 迎戰心思陰霾 LV.${eLevel} 【${enemyName}】！`, "yellow");
+            appendLog(`🌱 心靈啟示：擊退心思阻礙，使神聖生命長大成熟！`, "slate");
+
+            updateBattleArenaUI();
+        }
+
+        function updateBattleArenaUI() {
+            const b = state.battle;
+            const c = state.currentUser.constitution;
+
+            document.getElementById('bt-player-name').textContent = c.job_tier === 'base' ? c.name : c.job_name;
+            document.getElementById('bt-player-job').textContent = c.job_tier === 'base' ? '基礎構成' : '得勝成熟形態';
+            document.getElementById('bt-player-lvl').textContent = `LV.${c.level}`;
+            document.getElementById('bt-player-hp-text').textContent = `${b.playerTempHp} / ${getConstitutionStats(c).maxHp}`;
+            
+            const playerHpPct = (b.playerTempHp / getConstitutionStats(c).maxHp) * 100;
+            document.getElementById('bt-player-hp-bar').style.width = `${playerHpPct}%`;
+
+            document.getElementById('bt-enemy-name').textContent = b.enemy.name;
+            document.getElementById('bt-enemy-lvl').textContent = `LV.${b.enemy.level}`;
+            document.getElementById('bt-enemy-hp-text').textContent = `${b.enemyTempHp} / ${b.enemy.maxHp}`;
+            
+            const enemyHpPct = (b.enemyTempHp / b.enemy.maxHp) * 100;
+            document.getElementById('bt-enemy-hp-bar').style.width = `${enemyHpPct}%`;
+
+            for (let i = 0; i < 4; i++) {
+                const s = c.skills[i];
+                if (s) {
+                    document.getElementById(`skill-name-${i}`).textContent = s.name;
+                    document.getElementById(`skill-desc-${i}`).textContent = s.desc;
+                }
+            }
+        }
+
+        function appendLog(text, color = 'slate') {
+            const logBox = document.getElementById('battle-log');
+            let colorClass = 'text-slate-300';
+            if (color === 'yellow') colorClass = 'text-amber-300 font-bold';
+            if (color === 'red') colorClass = 'text-rose-400 font-bold';
+            if (color === 'green') colorClass = 'text-emerald-400 font-bold';
+            if (color === 'blue') colorClass = 'text-blue-400';
+            if (color === 'purple') colorClass = 'text-purple-400';
+
+            logBox.innerHTML += `<p class="${colorClass} py-0.5 border-b border-slate-900/40">> ${text}</p>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function useSkill(skillIndex) {
+            if (!state.battle.inBattle) return;
+            
+            const c = state.currentUser.constitution;
+            const skill = c.skills[skillIndex];
+            if (!skill) return;
+
+            let pStats = getConstitutionStats(c);
+            let eStats = state.battle.enemy;
+
+            appendLog(`💫 我方施展【${skill.name}】！`, "emerald");
+
+            if (state.battle.playerBuffs.turnsBuff > 0) state.battle.playerBuffs.turnsBuff--;
+            else state.battle.playerBuffs.atkMult = 1;
+
+            if (state.battle.playerBuffs.turnsDmgRed > 0) state.battle.playerBuffs.turnsDmgRed--;
+            else state.battle.playerBuffs.dmgRed = 0;
+
+            if (skill.type === 'atk' || skill.type === 'debuff' || skill.type === 'drain') {
+                let baseDmg = Math.round((pStats.atk * skill.power / 60) + 5);
+                baseDmg = Math.round(baseDmg * state.battle.playerBuffs.atkMult);
+
+                let dmgReduction = eStats.def / (eStats.def + 100);
+                let finalDmg = Math.round(baseDmg * (1 - dmgReduction));
+
+                finalDmg = Math.round(finalDmg * (0.9 + Math.random() * 0.2));
+                
+                let isCrit = Math.random() < 0.1 || state.battle.playerBuffs.crit;
+                if (isCrit) {
+                    finalDmg = Math.round(finalDmg * 1.5);
+                    state.battle.playerBuffs.crit = false;
+                    appendLog(`🔥 亮光照射心思！徹底撕裂心思陰霾！`, "yellow");
+                }
+
+                finalDmg = Math.max(1, finalDmg);
+                state.battle.enemyTempHp -= finalDmg;
+                appendLog(`💥 對【${eStats.name}】造成了 ${finalDmg} 點生命衝擊！`, "red");
+
+                if (skill.type === 'drain') {
+                    let drainHp = Math.round(finalDmg * 0.5);
+                    state.battle.playerTempHp = Math.min(pStats.maxHp, state.battle.playerTempHp + drainHp);
+                    appendLog(`🍃 生命水流回注！我方恢復了 ${drainHp} 點生命度！`, "green");
+                }
+
+                if (skill.type === 'debuff') {
+                    state.battle.enemyBuffs.atkMult = 0.7;
+                    state.battle.enemyBuffs.turnsBuff = 2;
+                    appendLog(`❄️ 【${eStats.name}】力量崩潰，其陰霾侵蝕度下降了 30%！`, "purple");
+                }
+            } else if (skill.type === 'buff') {
+                state.battle.playerBuffs.atkMult = skill.power;
+                state.battle.playerBuffs.turnsBuff = 2;
+                appendLog(`⚡ 信心宣告！接下來 2 回合我方攻擊力增幅！`, "yellow");
+            } else if (skill.type === 'crit') {
+                state.battle.playerBuffs.crit = true;
+                appendLog(`👁️ 看見天光亮光！下一擊生命衝擊必將正中要害！`, "yellow");
+            } else if (skill.type === 'heal') {
+                let healAmt = Math.round(pStats.maxHp * (skill.power / 100));
+                state.battle.playerTempHp = Math.min(pStats.maxHp, state.battle.playerTempHp + healAmt);
+                appendLog(`💖 顧惜與生命大撫育！我方恢復了 ${healAmt} 點生命度！`, "green");
+            }
+
+            state.battle.usedItemThisTurn = false;
+            updateBattleArenaUI();
+
+            if (state.battle.enemyTempHp <= 0) {
+                handleBattleVictory();
+                return;
+            }
+
+            document.querySelectorAll('#battle-active-panel button').forEach(b => b.setAttribute('disabled', 'true'));
+            document.getElementById('battle-turn-indicator').textContent = "心思陰霾反撲中...";
+            document.getElementById('battle-turn-indicator').className = "text-rose-400 font-bold animate-pulse";
+
+            setTimeout(() => {
+                enemyTurnAction();
+            }, 1200);
+        }
+
+        function enemyTurnAction() {
+            if (!state.battle.inBattle) return;
+
+            const b = state.battle;
+            const c = state.currentUser.constitution;
+            const pStats = getConstitutionStats(c);
+
+            if (b.enemyBuffs.turnsBuff > 0) b.enemyBuffs.turnsBuff--;
+            else b.enemyBuffs.atkMult = 1;
+
+            const moves = [
+                { name: '陰霾侵蝕', type: 'atk', power: 25 },
+                { name: '焦慮重壓', type: 'atk', power: 30 },
+                { name: '生命枯萎', type: 'drain', power: 20 },
+                { name: '自憐深谷', type: 'heal', power: 25 }
+            ];
+            const randMove = moves[Math.floor(Math.random() * moves.length)];
+
+            appendLog(`👹 【${b.enemy.name}】施展【${randMove.name}】！`, "rose");
+
+            if (randMove.type === 'atk' || randMove.type === 'drain') {
+                let baseDmg = Math.round((b.enemy.atk * randMove.power / 60) + 5);
+                baseDmg = Math.round(baseDmg * b.enemyBuffs.atkMult);
+
+                let dmgReduction = pStats.def / (pStats.def + 100);
+                let finalDmg = Math.round(baseDmg * (1 - dmgReduction));
+
+                finalDmg = Math.round(finalDmg * (0.9 + Math.random() * 0.2));
+                finalDmg = Math.max(1, finalDmg);
+
+                b.playerTempHp -= finalDmg;
+                appendLog(`💔 我方心智受陰霾干擾，失去 ${finalDmg} 點生命度！`, "red");
+
+                if (randMove.type === 'drain') {
+                    let drain = Math.round(finalDmg * 0.5);
+                    b.enemyTempHp = Math.min(b.enemy.maxHp, b.enemyTempHp + drain);
+                    appendLog(`🩸 陰霾吸收了心思，回復其阻礙厚度！`, "rose");
+                }
+            } else if (randMove.type === 'heal') {
+                let heal = Math.round(b.enemy.maxHp * 0.25);
+                b.enemyTempHp = Math.min(b.enemy.maxHp, b.enemyTempHp + heal);
+                appendLog(`🛡️ 陰霾防護更為厚重，其自身生命阻礙恢復了 ${heal} 點！`, "rose");
+            }
+
+            updateBattleArenaUI();
+
+            if (b.playerTempHp <= 0) {
+                handleBattleDefeat();
+                return;
+            }
+
+            document.querySelectorAll('#battle-active-panel button').forEach(b => b.removeAttribute('disabled'));
+            document.getElementById('battle-turn-indicator').textContent = "我方回合";
+            document.getElementById('battle-turn-indicator').className = "text-emerald-400 font-bold";
+        }
+
+        function handleBattleVictory() {
+            state.battle.inBattle = false;
+            
+            const b = state.battle;
+            const c = state.currentUser.constitution;
+
+            let expGained = Math.round(80 * Math.pow(b.enemy.level, 0.5));
+            let goldGained = Math.round(50 * Math.pow(b.enemy.level, 0.5));
+
+            let mt = 1;
+            if (b.difficulty === 'medium') mt = 1.5;
+            if (b.difficulty === 'hard') mt = 2.2;
+            if (b.difficulty === 'boss') mt = 3.5;
+
+            expGained = Math.round(expGained * mt);
+            goldGained = Math.round(goldGained * mt);
+
+            appendLog(`🏆 得勝！成功擊退心思中的【${b.enemy.name}】陰霾！`, "green");
+            appendLog(`✨ 生命長大：經驗 +${expGained} | 金幣 +${goldGained}`, "yellow");
+
+            c.curHp = Math.max(1, state.battle.playerTempHp);
+
+            state.currentUser.gold += goldGained;
+            addExperience(expGained);
+
+            saveUserData();
+            
+            setTimeout(() => {
+                document.getElementById('battle-active-panel').classList.add('hidden');
+                document.getElementById('battle-prep-panel').classList.remove('hidden');
+                updateDashboardUI();
+            }, 3000);
+        }
+
+        function handleBattleDefeat() {
+            state.battle.inBattle = false;
+            const c = state.currentUser.constitution;
+            
+            c.curHp = 0;
+
+            appendLog(`💀 力竭倒下！心思被阻礙與陰霾蒙蔽了...`, "red");
+            appendLog(`💡 請及時在聖物商城購入使用【生命顧惜水】重整靈火！`, "slate");
+
+            saveUserData();
+
+            setTimeout(() => {
+                document.getElementById('battle-active-panel').classList.add('hidden');
+                document.getElementById('battle-prep-panel').classList.remove('hidden');
+                updateDashboardUI();
+            }, 3000);
+        }
+
+        function fleeBattle() {
+            if (!state.battle.inBattle) return;
+            state.battle.inBattle = false;
+
+            const c = state.currentUser.constitution;
+            c.curHp = Math.max(1, state.battle.playerTempHp);
+
+            showToast("已退回到安全會所。");
+            saveUserData();
+            
+            document.getElementById('battle-active-panel').classList.add('hidden');
+            document.getElementById('battle-prep-panel').classList.remove('hidden');
+            updateDashboardUI();
+        }
+
+        function openBattleItemMenu() {
+            if (!state.battle.inBattle) return;
+            document.getElementById('bt-item-pot-count').textContent = state.currentUser.inventory.potion;
+            document.getElementById('modal-battle-item').classList.remove('hidden');
+        }
+
+        function closeBattleItemMenu() {
+            document.getElementById('modal-battle-item').classList.add('hidden');
+        }
+
+        function executeUsePotionInBattle() {
+            const u = state.currentUser;
+            const b = state.battle;
+            const c = u.constitution;
+
+            if (u.inventory.potion <= 0) {
+                showToast("生命顧惜水庫存不足！請先前去商城購入！", "error");
+                return;
+            }
+
+            if (b.usedItemThisTurn) {
+                showToast("本回合已經使用過顧惜水！請等候下一回合。", "error");
+                return;
+            }
+
+            u.inventory.potion--;
+            b.usedItemThisTurn = true;
+            
+            const stats = getConstitutionStats(c);
+            let heal = Math.round(stats.maxHp * 0.5);
+            b.playerTempHp = Math.min(stats.maxHp, b.playerTempHp + heal);
+
+            appendLog(`🧪 獲得顧惜！使用【生命顧惜水】，生命度恢復 ${heal} 點！`, "green");
+            
+            closeBattleItemMenu();
+            updateBattleArenaUI();
+            saveUserData();
+            updateDashboardUI();
+        }
+
+        function openNameEditModal() {
+            document.getElementById('modal-name-input').value = state.currentUser.name;
+            document.getElementById('modal-name-edit').classList.remove('hidden');
+        }
+
+        function closeNameEditModal() {
+            document.getElementById('modal-name-edit').classList.add('hidden');
+        }
+
+        function saveNewName() {
+            const newName = document.getElementById('modal-name-input').value.trim();
+            if (!newName) {
+                showToast("名字不可為空！", "error");
+                return;
+            }
+
+            state.currentUser.name = newName;
+            showToast(`名稱已更新為：【${newName}】！`);
+            closeNameEditModal();
+            saveUserData();
+            updateDashboardUI();
+        }
+
+        function openRechargeModal() {
+            document.getElementById('modal-recharge').classList.remove('hidden');
+        }
+
+        function closeRechargeModal() {
+            document.getElementById('modal-recharge').classList.add('hidden');
+        }
+
+        function triggerDisabledPay() {
+            showToast("⚠️ 儲值功能在生命建造升級中暫不開放，敬請期待更崇高的召會體驗！", "error");
+        }
+
+        // 頁面加載完成時自動拉取 data.txt 數據
+        window.onload = function() {
+            loadUsersFromDataTxt();
+            showToast("《操練》生命對戰系統已成功運行，讚美主！");
+        };
+    </script>
+</body>
+</html>

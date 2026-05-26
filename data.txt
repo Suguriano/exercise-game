@@ -1,0 +1,68 @@
+[
+  {
+    "code": "20000001",
+    "password": "admin789",
+    "name": "Conan弟兄",
+    "gold": 6363,
+    "diamonds": 999,
+    "inventory": {
+      "potion": 10,
+      "expDrink": 5,
+      "card": 2
+    },
+    "constitution": {
+      "base_id": "morning_revival",
+      "name": "晨興構成",
+      "level": 32,
+      "exp": 2742,
+      "curHp": 409,
+      "job_tier": "level30",
+      "job_id": "morning_watch",
+      "job_name": "儆醒晨興者",
+      "skills": [
+        {
+          "name": "極光照射",
+          "power": 45,
+          "type": "atk",
+          "desc": "造成45點神聖傷害"
+        },
+        {
+          "name": "晨星高照",
+          "power": 1.8,
+          "type": "buff",
+          "desc": "使自己的攻擊力提升80%，持續2回合"
+        },
+        {
+          "name": "大聲呼喊",
+          "power": 32,
+          "type": "debuff",
+          "desc": "造成32點傷害，並減少對手30%的防禦"
+        },
+        {
+          "name": "靈深恩典",
+          "power": 40,
+          "type": "heal",
+          "desc": "恢復40%最大血量"
+        }
+      ]
+    }
+  },
+  {
+    "code": "27892562",
+    "password": "a60j88d93",
+    "name": "小C",
+    "gold": 1000,
+    "diamonds": 0,
+    "inventory": {
+      "potion": 3,
+      "expDrink": 1,
+      "card": 0
+    },
+    "completedMissions": {
+      "call": "",
+      "pray": "",
+      "read": ""
+    },
+    "constitution": null
+  }
+]
